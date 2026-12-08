@@ -10,6 +10,8 @@ import BloodBanks from './pages/BloodBanks';
 import Profile from './pages/Profile';
 import Notifications from './pages/Notifications';
 import Awareness from './pages/Awareness';
+import VolunteerDashboard from './pages/VolunteerDashboard';
+import AdminDashboard from './pages/AdminDashboard';
 
 function App() {
   return (
@@ -26,6 +28,8 @@ function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/awareness" element={<Awareness />} />
+          <Route path="/volunteer" element={<VolunteerDashboard />} />
+          <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
       </div>
     </Router>

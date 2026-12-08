@@ -1,0 +1,9 @@
+{
+  "name": "Drop4Life - AI Blood Network",
+  "short_name": "Drop4Life",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#dc2626",
+  "description": "AI-Driven Emergency Blood Matching, OCR Verification & Live Volunteer Routing"
+}

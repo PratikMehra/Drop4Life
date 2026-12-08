@@ -52,10 +52,11 @@ function Home() {
             <p className="text-[11px] text-gray-500 mt-1">Check stock & locations</p>
           </div>
           
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center text-center cursor-pointer hover:bg-gray-50 transition">
+          {/* Volunteer Hub Linked */}
+          <div onClick={() => navigate('/volunteer')} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center text-center cursor-pointer hover:bg-gray-50 transition">
             <div className="bg-green-50 p-4 rounded-full text-green-500 mb-3"><Heart size={28}/></div>
             <h3 className="font-semibold text-gray-800">Donate Blood</h3>
-            <p className="text-[11px] text-gray-500 mt-1">Join and save lives</p>
+            <p className="text-[11px] text-gray-500 mt-1">Alerts, Rank & Certificate</p>
           </div>
           
           <div onClick={() => navigate('/awareness')} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center text-center cursor-pointer hover:bg-gray-50 transition">
