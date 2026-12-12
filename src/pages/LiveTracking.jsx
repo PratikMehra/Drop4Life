@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Phone, Navigation, Clock, CheckCircle2, Play, Award } from 'lucide-react';
+import { ArrowLeft, Phone, Navigation, Clock, CheckCircle2, Play, Award, MapPin } from 'lucide-react';
 import LiveMap from '../components/LiveMap';
 import api from '../services/api';
 
@@ -18,7 +18,7 @@ function LiveTracking() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [request, setRequest] = useState(
+  const [request] = useState(
     location.state?.request || {
       id: null,
       hospital_name: 'AIIMS Bhopal, Saket Nagar',
@@ -45,10 +45,8 @@ function LiveTracking() {
   const [simulating, setSimulating] = useState(false);
   const [completed, setCompleted] = useState(false);
 
-  // Live backend polling (har 5 sec mein donor ka updated GPS fetch karega)
   useEffect(() => {
     if (!request?.id || !dispatch?.dispatch_id || completed) return;
-
     const interval = setInterval(async () => {
       try {
         const res = await api.get(`/api/sos/request/${request.id}`);
@@ -66,16 +64,13 @@ function LiveTracking() {
         // Silent retry
       }
     }, 5000);
-
     return () => clearInterval(interval);
   }, [request?.id, dispatch?.dispatch_id, completed]);
 
-  // Demo Helper: Volunteer ko real database GPS ke saath hospital ki taraf move karwana
   const handleMoveStep = async () => {
     setSimulating(true);
     const nextLat = Number((dispatch.live_lat + (request.lat - dispatch.live_lat) * 0.35).toFixed(5));
     const nextLng = Number((dispatch.live_lng + (request.lng - dispatch.live_lng) * 0.35).toFixed(5));
-
     setDispatch((prev) => ({ ...prev, live_lat: nextLat, live_lng: nextLng }));
 
     if (dispatch.dispatch_id) {
@@ -85,7 +80,7 @@ function LiveTracking() {
           live_lng: nextLng,
         });
       } catch {
-        // Local state already updated
+        // Local pin already updated
       }
     }
     setSimulating(false);
@@ -111,58 +106,38 @@ function LiveTracking() {
   const etaMins = completed ? 0 : Math.max(1, Math.round(distanceKm * 3));
 
   return (
-    <div className="h-screen bg-gray-50 flex flex-col">
-      {/* Header */}
-      <header className="bg-white p-4 flex items-center justify-between shadow-sm z-20">
-        <div className="flex items-center">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-full mr-2">
-            <ArrowLeft className="text-gray-700 w-6 h-6" />
-          </button>
-          <div>
-            <h1 className="text-lg font-extrabold text-gray-900">
-              {completed ? 'Donation Completed!' : 'Live Volunteer Tracking'}
-            </h1>
-            <p className="text-[11px] text-green-600 font-semibold">● OpenStreetMap + OSRM Route</p>
-          </div>
+    <div className="h-screen bg-gray-50 flex flex-col relative overflow-hidden">
+      {/* Floating Header Over Full-Bleed Map */}
+      <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
+        <button
+          onClick={() => navigate(-1)}
+          className="bg-white/95 backdrop-blur-md p-2.5 rounded-full shadow-md border border-gray-100 text-gray-800 hover:bg-white"
+        >
+          <ArrowLeft size={20} />
+        </button>
+
+        <div className="bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-full shadow-md border border-gray-100 flex items-center gap-2 min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${completed ? 'bg-green-500' : 'bg-red-500 animate-pulse'}`} />
+          <span className="text-xs font-extrabold text-gray-900 truncate">
+            {completed ? 'Arrived at Hospital' : `${etaMins} min away • ${distanceKm} km`}
+          </span>
         </div>
-        {!completed && (
+
+        {!completed ? (
           <button
             onClick={handleMoveStep}
             disabled={simulating}
-            className="bg-blue-50 text-blue-700 text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1 hover:bg-blue-100"
+            className="bg-blue-600 text-white text-[11px] font-bold px-3 py-2.5 rounded-full shadow-md flex items-center gap-1 hover:bg-blue-700 shrink-0"
           >
             <Play size={11} /> Move Pin
           </button>
+        ) : (
+          <div className="w-10" />
         )}
-      </header>
-
-      {/* Volunteer Info Card */}
-      <div className="bg-white px-4 py-3 border-b border-gray-100 flex justify-between items-center z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 bg-blue-100 rounded-full flex items-center justify-center border-2 border-blue-500 overflow-hidden">
-            <img
-              src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(dispatch.full_name)}`}
-              alt={dispatch.full_name}
-              className="w-full h-full"
-            />
-          </div>
-          <div>
-            <h3 className="font-bold text-gray-900 text-sm">{dispatch.full_name}</h3>
-            <p className="text-xs font-semibold text-red-600">
-              {dispatch.blood_group} Donor • <span className="text-gray-500">{dispatch.college_or_station}</span>
-            </p>
-          </div>
-        </div>
-        <a
-          href={`tel:${dispatch.phone}`}
-          className="bg-green-50 p-2.5 rounded-full text-green-600 hover:bg-green-100 transition"
-        >
-          <Phone size={20} />
-        </a>
       </div>
 
-      {/* Real Interactive Leaflet Map */}
-      <div className="flex-1 relative">
+      {/* Full-Height Interactive Map */}
+      <div className="flex-1 relative z-0">
         <LiveMap
           hospitalCoords={{ lat: request.lat, lng: request.lng }}
           volunteerCoords={{ lat: dispatch.live_lat, lng: dispatch.live_lng }}
@@ -171,46 +146,94 @@ function LiveTracking() {
         />
       </div>
 
-      {/* Bottom ETA & Action Card */}
-      <div className="bg-white p-5 rounded-t-3xl shadow-[0_-10px_20px_rgba(0,0,0,0.08)] z-20 space-y-3">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl ${completed ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'}`}>
-              {completed ? <Award size={26} /> : <Clock size={26} />}
+      {/* Uber-Style Bottom Tracking Sheet */}
+      <div className="bg-white rounded-t-3xl shadow-[0_-8px_24px_rgba(0,0,0,0.10)] border-t border-gray-100 p-5 z-20 space-y-4">
+        {/* Drag Handle */}
+        <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto -mt-1" />
+
+        {/* 3-Step Live Progress Bar */}
+        <div className="flex items-center justify-between text-[10px] font-bold">
+          <div className="flex items-center gap-1.5 text-green-600">
+            <span className="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center">✓</span>
+            Matched
+          </div>
+          <div className={`flex-1 h-0.5 mx-2 rounded ${completed ? 'bg-green-500' : 'bg-blue-500'}`} />
+          <div className={`flex items-center gap-1.5 ${completed ? 'text-green-600' : 'text-blue-600'}`}>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center ${completed ? 'bg-green-100' : 'bg-blue-100'}`}>
+              {completed ? '✓' : '2'}
+            </span>
+            En Route
+          </div>
+          <div className={`flex-1 h-0.5 mx-2 rounded ${completed ? 'bg-green-500' : 'bg-gray-200'}`} />
+          <div className={`flex items-center gap-1.5 ${completed ? 'text-green-600' : 'text-gray-400'}`}>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center ${completed ? 'bg-green-100' : 'bg-gray-100'}`}>
+              {completed ? '✓' : '3'}
+            </span>
+            Arrived
+          </div>
+        </div>
+
+        {/* Volunteer Identity + Call */}
+        <div className="flex items-center justify-between bg-gray-50 p-3 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 overflow-hidden shrink-0">
+              <img
+                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(dispatch.full_name)}`}
+                alt={dispatch.full_name}
+                className="w-full h-full"
+              />
             </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-500">
-                {completed ? 'Life Saved • +100 Hero Points Awarded' : 'Estimated Arrival'}
+            <div className="min-w-0">
+              <h3 className="font-extrabold text-gray-900 text-sm truncate">{dispatch.full_name}</h3>
+              <p className="text-xs font-bold text-red-600">
+                {dispatch.blood_group} Donor • <span className="font-medium text-gray-500">{dispatch.college_or_station}</span>
               </p>
-              <div className="flex items-baseline gap-2">
-                <h2 className="text-2xl font-extrabold text-gray-900">
-                  {completed ? 'Arrived' : `${etaMins} mins`}
-                </h2>
-                <span className="text-xs font-bold text-gray-400">({distanceKm} km)</span>
-              </div>
+              <p className="text-[11px] text-gray-400 truncate flex items-center gap-1 mt-0.5">
+                <MapPin size={10} /> To: {request.hospital_name}
+              </p>
             </div>
           </div>
 
-          <span className="bg-green-100 text-green-700 text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1">
-            {completed ? <CheckCircle2 size={13} /> : <Navigation size={13} />}
-            {completed ? 'Fulfilled' : 'En Route'}
-          </span>
+          <a
+            href={`tel:${dispatch.phone}`}
+            className="w-11 h-11 rounded-2xl bg-green-600 text-white flex items-center justify-center shadow-sm hover:bg-green-700 shrink-0 transition"
+          >
+            <Phone size={18} />
+          </a>
         </div>
 
+        {/* Bottom CTA */}
         {!completed ? (
-          <button
-            onClick={handleMarkCompleted}
-            className="w-full bg-green-600 text-white font-bold py-3 rounded-2xl hover:bg-green-700 transition text-sm"
-          >
-            Mark Donation Completed (+100 Points)
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div className="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                <Clock size={18} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase">Live ETA</p>
+                <p className="text-base font-extrabold text-gray-900 leading-tight">{etaMins} mins</p>
+              </div>
+            </div>
+            <button
+              onClick={handleMarkCompleted}
+              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl text-xs shadow-md shadow-green-100 flex items-center justify-center gap-1.5 transition"
+            >
+              <CheckCircle2 size={16} /> Mark Donation Done (+100 pts)
+            </button>
+          </div>
         ) : (
-          <button
-            onClick={() => navigate('/volunteer')}
-            className="w-full bg-red-600 text-white font-bold py-3 rounded-2xl hover:bg-red-700 transition text-sm"
-          >
-            View Leaderboard & Download Certificate
-          </button>
+          <div className="space-y-2.5">
+            <div className="bg-green-50 border border-green-200 text-green-800 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2">
+              <Award size={16} className="text-green-600 shrink-0" />
+              Life Saved! +100 Hero Points credited to donor profile.
+            </div>
+            <button
+              onClick={() => navigate('/volunteer')}
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-md shadow-red-100 flex items-center justify-center gap-2 transition"
+            >
+              <Navigation size={16} /> Open Leaderboard & Certificate
+            </button>
+          </div>
         )}
       </div>
     </div>
