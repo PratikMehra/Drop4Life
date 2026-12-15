@@ -1,1 +1,37 @@
 @import "tailwindcss";
+@import "tailwindcss";
+
+:root {
+  --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hindi / Devanagari open line-height so shirorekha & matras never clip */
+html[lang="hi"] body {
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* WCAG 2.2 safe breathing halo (< 3 flashes/sec) */
+@keyframes calm-halo {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(217, 48, 37, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(217, 48, 37, 0);
+  }
+}
+
+.sos-halo {
+  animation: calm-halo 2.4s ease-in-out infinite;
+}
