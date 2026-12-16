@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "in.drop4life.app",
+        "sha256_cert_fingerprints": ["04:C7:2B:CE:7D:9C:8C:67:CC:92:12:CD:C5:03:F1:8C:40:8F:67:98:4F:99:C0:95:62:07:99:24:61:60:DC:8D"]
+      }
+    }]
