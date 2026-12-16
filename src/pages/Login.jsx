@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import {
@@ -183,9 +183,6 @@ function Login() {
                 className="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-2 py-2.5 text-xs font-semibold text-gray-700 outline-none"
               >
                 <option value="patient">Patient</option>
-                <option value="student_volunteer">Volunteer</option>
-                <option value="police">Police</option>
-                <option value="blood_bank_admin">Bank Admin</option>
               </select>
             </div>
           </div>
@@ -343,9 +340,6 @@ function Login() {
                   className="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-2 py-2.5 text-xs font-semibold text-gray-700 outline-none"
                 >
                   <option value="patient">Patient</option>
-                  <option value="student_volunteer">Volunteer</option>
-                  <option value="police">Police</option>
-                  <option value="blood_bank_admin">Admin</option>
                 </select>
               </div>
 

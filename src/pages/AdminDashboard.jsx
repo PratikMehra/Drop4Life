@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Building2, Plus, Minus, TrendingUp, AlertTriangle,
   RefreshCw, ShieldCheck, Package, AlertCircle, MapPin, Clock,
-  KeyRound, CheckCircle2, Radio, Layers, Lock
+  KeyRound, CheckCircle2, Radio, Layers, Lock, ShieldAlert, LogIn
 } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { useLang, LanguageToggle } from '../context/LanguageContext';
+import AdminRoleApprovals from '../components/AdminRoleApprovals';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 const COMPONENTS = ['Whole Blood', 'Platelets', 'Plasma'];
@@ -19,7 +21,10 @@ function hoursUntil(isoDate) {
 
 function AdminDashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { t } = useLang();
+
+  const isAdmin = user?.role === 'blood_bank_admin';
 
   const [banks, setBanks] = useState([]);
   const [selectedBankId, setSelectedBankId] = useState('');
@@ -45,12 +50,12 @@ function AdminDashboard() {
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
 
-  const showToast = (msg, type = 'success') => {
+  const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
-  };
+  }, []);
 
-  const loadFefoUnits = async (bankId) => {
+  const loadFefoUnits = useCallback(async (bankId) => {
     if (!bankId) return;
     try {
       const res = await api.get(`/api/bloodbanks/units/${bankId}`);
@@ -58,9 +63,10 @@ function AdminDashboard() {
     } catch {
       setFefoUnits([]);
     }
-  };
+  }, []);
 
-  const loadBaseData = async () => {
+  const loadBaseData = useCallback(async () => {
+    if (!isAdmin) return;
     setLoading(true);
     try {
       const [bankRes, sosRes] = await Promise.all([
@@ -76,15 +82,16 @@ function AdminDashboard() {
 
       const sosList = sosRes.data.requests || [];
       setActiveSOS(sosList);
-      if (!selectedSos && sosList.length > 0) setSelectedSos(sosList[0]);
+      setSelectedSos((prev) => prev || sosList[0] || null);
     } catch {
       showToast('Backend se data sync nahi ho paya.', 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAdmin, selectedBankId, loadFefoUnits, showToast]);
 
-  const loadMLForecast = async (bg = mlBg, comp = mlComp) => {
+  const loadMLForecast = useCallback(async (bg = mlBg, comp = mlComp) => {
+    if (!isAdmin) return;
     setMlLoading(true);
     try {
       const res = await api.get('/api/ml/predict-shortage', {
@@ -96,21 +103,25 @@ function AdminDashboard() {
     } finally {
       setMlLoading(false);
     }
-  };
+  }, [isAdmin, mlBg, mlComp]);
 
   useEffect(() => {
+    if (!isAdmin) return;
     loadBaseData();
     loadMLForecast();
-  }, []);
+  }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (selectedBankId) loadFefoUnits(selectedBankId);
-  }, [selectedBankId]);
+    if (isAdmin && selectedBankId) {
+      loadFefoUnits(selectedBankId);
+    }
+  }, [isAdmin, selectedBankId, loadFefoUnits]);
 
   const selectedBank = banks.find((b) => b.id === selectedBankId) || banks[0];
 
   // --- Initialize & Update Free Leaflet Tactical Map with 3km / 8km / 15km Rings ---
   useEffect(() => {
+    if (!isAdmin) return;
     const L = window.L;
     if (!L || !mapContainerRef.current) return;
 
@@ -131,11 +142,10 @@ function AdminDashboard() {
     const group = layerGroupRef.current;
     group.clearLayers();
 
-    // Focus point: Selected SOS if it has coords, else Selected Blood Bank, else Bhopal
     const focusLat = Number(selectedSos?.lat || selectedBank?.lat || 23.2599);
     const focusLng = Number(selectedSos?.lng || selectedBank?.lng || 77.4126);
 
-    // Draw 3-Wave Concentric Dispatch Rings (3km, 8km, 15km)
+    // 3-Wave Concentric Dispatch Rings (3km, 8km, 15km)
     [
       { radius: 15000, color: '#64748b', fillOpacity: 0.03, dashArray: '6, 8' },
       { radius: 8000, color: '#d97706', fillOpacity: 0.05, dashArray: '6, 6' },
@@ -151,7 +161,7 @@ function AdminDashboard() {
       }).addTo(group);
     });
 
-    // Blood Bank Markers (Blue/Slate Hub Dots)
+    // Blood Bank Hub Markers
     banks.forEach((b) => {
       if (!b.lat || !b.lng) return;
       const isActive = b.id === selectedBank?.id;
@@ -166,7 +176,7 @@ function AdminDashboard() {
         .addTo(group);
     });
 
-    // Active SOS Incident Markers (Red Pulse Dots)
+    // Active SOS Markers
     activeSOS.forEach((req) => {
       const lat = Number(req.lat || 23.2156);
       const lng = Number(req.lng || 77.4565);
@@ -186,7 +196,50 @@ function AdminDashboard() {
     });
 
     map.flyTo([focusLat, focusLng], 12, { duration: 0.6 });
-  }, [banks, activeSOS, selectedBank, selectedSos]);
+  }, [isAdmin, banks, activeSOS, selectedBank, selectedSos]);
+
+  useEffect(() => {
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, []);
+
+  // --- Strict RBAC Guard Screen for Non-Admin / Logged-Out Users ---
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-center space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+            <ShieldAlert size={32} />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-extrabold text-slate-900">Admin Access Required</h1>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Blood Bank Command Center sirf verified <b>Blood Bank Admin</b> accounts ke liye restricted hai.
+              {user ? ` Aap abhi "${user.role}" account se logged in hain.` : ' Kripya apne admin account se login karein.'}
+            </p>
+          </div>
+          <div className="flex gap-2.5 pt-2">
+            <button
+              onClick={() => navigate('/home')}
+              className="flex-1 min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <ArrowLeft size={15} /> Go Home
+            </button>
+            <button
+              onClick={() => navigate('/login')}
+              className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <LogIn size={15} /> Admin Login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const getUnits = (bg, comp) => {
     const found = (selectedBank?.inventory || []).find(
@@ -195,7 +248,7 @@ function AdminDashboard() {
     return found ? found.units_available : 0;
   };
 
-  // Optimistic UI +/- Stock Adjustment with clean rollback
+  // Optimistic UI +/- Stock Adjustment with Rollback
   const handleAdjustStock = async (bg, comp, delta) => {
     if (!selectedBank) return;
     const current = getUnits(bg, comp);
@@ -224,15 +277,15 @@ function AdminDashboard() {
         component: comp,
         units_available: nextUnits,
       });
-    } catch {
+    } catch (err) {
       setBanks(previousBanks);
-      showToast('Stock update sync fail hua — rollback kar diya.', 'error');
+      showToast(err.response?.data?.detail || 'Stock update sync fail hua — rollback kar diya.', 'error');
     } finally {
       setUpdatingKey('');
     }
   };
 
-  // 1-Click Hospital Desk Verification (Non-Blocking Trauma Escalation)
+  // 1-Click Hospital Desk Verification
   const handleDeskVerify = async (requestId) => {
     try {
       await api.patch(`/api/clinical/desk-verify/${requestId}`, {
@@ -240,8 +293,8 @@ function AdminDashboard() {
       });
       showToast('SOS Request Hospital Desk se verify ho gaya!');
       await loadBaseData();
-    } catch {
-      showToast('Desk verification fail hua.', 'error');
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Desk verification fail hua.', 'error');
     }
   };
 
@@ -325,7 +378,6 @@ function AdminDashboard() {
             </div>
           </div>
 
-          {/* Right Controls: Bank Picker + Language Toggle + Refresh */}
           <div className="flex items-center gap-2.5">
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
               <Building2 size={14} className="text-red-600 shrink-0" />
@@ -415,7 +467,10 @@ function AdminDashboard() {
           </div>
         </div>
 
-        {/* 3-Pane Desktop Command Workspace (Stacks cleanly on tablet/mobile) */}
+        {/* Pending Volunteer / Police Role Approval Queue (auto-hides when empty) */}
+        <AdminRoleApprovals onToast={showToast} />
+
+        {/* 3-Pane Desktop Command Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
           {/* LEFT PANE (3 cols): Live SOS Triage Queue + Desk Verification + PIN Check-In */}
           <section className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 flex flex-col overflow-hidden">
@@ -449,7 +504,6 @@ function AdminDashboard() {
               </div>
             </div>
 
-            {/* Incident List */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2.5 max-h-[430px] lg:max-h-[470px]">
               {filteredSOS.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400">{t('noActiveSos')}</div>
@@ -469,7 +523,6 @@ function AdminDashboard() {
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        {/* Left-Anchored Blood Group Badge (Blinkit/Uber scan pattern) */}
                         <div className="w-11 h-11 rounded-xl bg-white border border-red-200 text-red-600 font-extrabold text-sm flex items-center justify-center shrink-0 tabular-nums">
                           {req.required_blood_group}
                         </div>
@@ -521,7 +574,7 @@ function AdminDashboard() {
                 </span>
                 {selectedSos && (
                   <span className="text-[10px] font-bold text-slate-400">
-                    {selectedSos.required_blood_group} • {selectedSos.hospital_name.slice(0, 14)}
+                    {selectedSos.required_blood_group} • {selectedSos.hospital_name?.slice(0, 14)}
                   </span>
                 )}
               </div>
@@ -545,7 +598,7 @@ function AdminDashboard() {
             </form>
           </section>
 
-          {/* CENTER PANE (5 cols): Live Bhopal Tactical Dispatch Map (3km / 8km / 15km Rings) */}
+          {/* CENTER PANE (5 cols): Live Bhopal Tactical Dispatch Map */}
           <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 flex flex-col overflow-hidden min-h-[420px]">
             <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -583,7 +636,6 @@ function AdminDashboard() {
 
           {/* RIGHT PANE (4 cols): FEFO Bag Expiry + Optimistic Stock +/- + 14-Day ML Forecast */}
           <section className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 flex flex-col overflow-hidden">
-            {/* Inspector Tabs */}
             <div className="p-3 border-b border-slate-100">
               <div className="bg-slate-100 p-1 rounded-xl grid grid-cols-3 gap-1">
                 <button
@@ -615,7 +667,6 @@ function AdminDashboard() {
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5 max-h-[540px]">
               {rightTab === 'fefo' ? (
-                /* TAB 1: Bag-Level FEFO Expiry Countdown + 15-Min Atomic Hold */
                 <div className="space-y-2.5">
                   {fefoUnits.length === 0 ? (
                     <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">
@@ -679,7 +730,6 @@ function AdminDashboard() {
                   </p>
                 </div>
               ) : rightTab === 'stock' ? (
-                /* TAB 2: Optimistic +/- Aggregate Inventory */
                 <div className="space-y-3">
                   <div className="bg-slate-100 p-1 rounded-xl grid grid-cols-3 gap-1">
                     {COMPONENTS.map((comp) => (
@@ -740,7 +790,6 @@ function AdminDashboard() {
                   </div>
                 </div>
               ) : (
-                /* TAB 3: 14-Day ML Demand Forecast + 7-Day City Risk Heatmap */
                 <div className="space-y-3.5">
                   <div className="grid grid-cols-2 gap-2">
                     <select

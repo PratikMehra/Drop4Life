@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, MapPin, Phone, Droplet, Mail, LogOut, Award, Heart,
   ShieldCheck, ChevronRight, Download, CalendarCheck, Activity,
-  Lock, FileDown, HeartHandshake, CheckCircle2
+  Lock, FileDown, HeartHandshake
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLang, LanguageToggle } from '../context/LanguageContext';
+import VolunteerApplyCard from '../components/VolunteerApplyCard';
 
 const JOURNEY_STAGES = [
   { key: 'COLLECTED', label: 'Collected' },
@@ -98,7 +99,7 @@ function Profile() {
       .get(`/api/clinical/blood-journey/${user.id}`)
       .then((res) => setDonations(res.data.donations || []))
       .catch(() => setDonations([]));
-  }, [user?.id]);
+  }, [user?.id, user?.gender, user?.weight_kg]);
 
   const handleLogout = () => {
     logout();
@@ -124,14 +125,14 @@ function Profile() {
     const nextVal = !consents[purposeCode];
     setConsents((prev) => ({ ...prev, [purposeCode]: nextVal }));
     try {
+      // Backend logged-in JWT se user_id leta hai
       await api.post('/api/clinical/consent', {
-        user_id: user?.id || null,
         purpose_code: purposeCode,
         action: nextVal ? 'GRANTED' : 'WITHDRAWN',
       });
       showToast(`DPDP Consent ${nextVal ? 'GRANTED' : 'WITHDRAWN'} logged.`);
     } catch {
-      showToast('Consent audit log saved locally.');
+      showToast('Consent sync fail hua — please retry.');
     }
   };
 
@@ -220,7 +221,7 @@ function Profile() {
       )}
 
       <main className="flex-1 overflow-y-auto p-4 space-y-4 pb-10">
-        {/* Identity Hero Card (Real Google Photo when available) */}
+        {/* Identity Hero Card */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex items-center gap-3.5">
           <div className="relative shrink-0">
             <div className="w-16 h-16 rounded-2xl bg-red-50 border-2 border-white shadow-sm overflow-hidden">
@@ -270,6 +271,9 @@ function Profile() {
             {eligibility.ruleTag}
           </span>
         </div>
+
+        {/* Apply for Verified Volunteer / Police Role (Sirf 'patient' users ko dikhega) */}
+        <VolunteerApplyCard />
 
         {/* Clinical NBTC Settings (Gender + Weight kg) */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-2.5">
@@ -492,18 +496,20 @@ function Profile() {
             <ChevronRight size={16} className="text-slate-400" />
           </a>
 
-          <button
-            onClick={() => navigate('/admin')}
-            className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
-          >
-            <span className="text-xs font-extrabold text-slate-800 flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-                <ShieldCheck size={16} />
-              </div>
-              Widescreen Blood Bank Command Center
-            </span>
-            <ChevronRight size={16} className="text-slate-400" />
-          </button>
+          {user.role === 'blood_bank_admin' && (
+            <button
+              onClick={() => navigate('/admin')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
+            >
+              <span className="text-xs font-extrabold text-slate-800 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                  <ShieldCheck size={16} />
+                </div>
+                Widescreen Blood Bank Command Center
+              </span>
+              <ChevronRight size={16} className="text-slate-400" />
+            </button>
+          )}
         </div>
 
         {/* Logout */}

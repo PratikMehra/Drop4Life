@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Drop4Life</string>
+    <string name="title_activity_main">Drop4Life</string>
+    <string name="package_name">in.drop4life.app</string>
+    <string name="custom_url_scheme">in.drop4life.app</string>
+</resources>
