@@ -35,3 +35,119 @@ html[lang="hi"] body {
 .sos-halo {
   animation: calm-halo 2.4s ease-in-out infinite;
 }
+
+/* =========================================================
+   Drop4Life 2027 Admin Command Center — Dual-Mode Aurora UI
+   (Strictly scoped to .admin-aurora-root)
+   ========================================================= */
+
+.admin-aurora-root[data-theme="dark"] {
+  --a-bg: #070b19;
+  --a-sidebar: rgba(12, 17, 36, 0.72);
+  --a-card: rgba(17, 24, 48, 0.56);
+  --a-card-hover: rgba(24, 34, 66, 0.72);
+  --a-card-inner: rgba(255, 255, 255, 0.04);
+  --a-border: rgba(255, 255, 255, 0.11);
+  --a-border-strong: rgba(255, 255, 255, 0.22);
+  --a-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.55);
+  --a-text: #f8fafc;
+  --a-text-sub: #94a3b8;
+  --a-text-muted: #64748b;
+  --a-pill-bg: rgba(255, 255, 255, 0.06);
+  --a-pill-hover: rgba(255, 255, 255, 0.12);
+  --a-active-nav: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(236, 72, 153, 0.16));
+  --a-active-border: rgba(129, 140, 248, 0.55);
+  --a-input-bg: rgba(15, 23, 42, 0.65);
+  --a-chart-grid: rgba(148, 163, 184, 0.14);
+  --a-cyan: #22d3ee;
+  --a-violet: #a855f7;
+  --a-pink: #f43f5e;
+  --a-emerald: #34d399;
+  --a-amber: #fb923c;
+}
+
+.admin-aurora-root[data-theme="light"] {
+  --a-bg: #f4f7fb;
+  --a-sidebar: rgba(255, 255, 255, 0.74);
+  --a-card: rgba(255, 255, 255, 0.78);
+  --a-card-hover: rgba(255, 255, 255, 0.92);
+  --a-card-inner: rgba(15, 23, 42, 0.035);
+  --a-border: rgba(255, 255, 255, 0.95);
+  --a-border-strong: rgba(148, 163, 184, 0.32);
+  --a-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(148, 163, 184, 0.16);
+  --a-text: #0f172a;
+  --a-text-sub: #475569;
+  --a-text-muted: #64748b;
+  --a-pill-bg: rgba(255, 255, 255, 0.85);
+  --a-pill-hover: rgba(255, 255, 255, 1);
+  --a-active-nav: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(6, 182, 212, 0.12));
+  --a-active-border: rgba(99, 102, 241, 0.45);
+  --a-input-bg: rgba(255, 255, 255, 0.82);
+  --a-chart-grid: rgba(100, 116, 139, 0.14);
+  --a-cyan: #0284c7;
+  --a-violet: #7c3aed;
+  --a-pink: #dc2626;
+  --a-emerald: #059669;
+  --a-amber: #d97706;
+}
+
+.admin-aurora-root {
+  background-color: var(--a-bg);
+  color: var(--a-text);
+  transition: background-color 300ms ease, color 300ms ease;
+}
+
+.aurora-glass {
+  background: var(--a-card);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--a-border);
+  box-shadow: var(--a-shadow);
+  transition: background-color 260ms ease, border-color 260ms ease, box-shadow 260ms ease, transform 200ms ease;
+}
+
+.aurora-glass:hover {
+  border-color: var(--a-border-strong);
+}
+
+.aurora-sidebar {
+  background: var(--a-sidebar);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border-right: 1px solid var(--a-border);
+}
+
+.aurora-pill {
+  background: var(--a-pill-bg);
+  border: 1px solid var(--a-border);
+  color: var(--a-text);
+  backdrop-filter: blur(14px);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.aurora-pill:hover {
+  background: var(--a-pill-hover);
+  border-color: var(--a-border-strong);
+}
+
+.aurora-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.aurora-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+
+.aurora-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+/* Free OpenStreetMap Dual-Mode Styling (No API Key Required) */
+.d4l-map-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(94%) saturate(65%);
+}
+
+.d4l-map-light .leaflet-tile-pane {
+  filter: brightness(1.03) saturate(0.84) contrast(0.95);
+}
